@@ -3,23 +3,24 @@
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
 import { KEYS } from "@/lib/data";
+import { keyTone } from "./three/keyStyle";
 
 // Static fallback for mobile / reduced-motion / while the canvas loads.
 function StaticKeys() {
   return (
     <div className="grid grid-cols-6 gap-2 max-w-sm mx-auto rotate-[-4deg]">
-      {KEYS.map((key) => (
+      {KEYS.map((key, i) => (
         <div
           key={key.slug}
           title={key.label}
-          className="aspect-square rounded-xl flex items-center justify-center shadow-lg shadow-black/30"
-          style={{ backgroundColor: key.color }}
+          className="aspect-square rounded-2xl flex items-center justify-center"
+          style={{ backgroundColor: keyTone(i).cap }}
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={`/icons/${key.slug}.svg`}
             alt={key.label}
-            className="w-1/2 h-1/2 opacity-95 invert"
+            className={`w-1/2 h-1/2 opacity-95 ${keyTone(i).icon === "#f3efe9" ? "invert" : ""}`}
           />
         </div>
       ))}

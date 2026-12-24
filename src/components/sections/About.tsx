@@ -1,50 +1,58 @@
-import Image from "next/image";
 import { Reveal } from "../Reveal";
-
-function AvatarPortrait() {
-  return (
-    <div className="relative aspect-square max-w-sm mx-auto rounded-[2.5rem] overflow-hidden">
-      <Image
-        src="/3d_hamagistral.png"
-        alt="Hamza El Belghiti"
-        fill
-        sizes="(max-width: 768px) 80vw, 400px"
-        className="object-cover"
-        style={{
-          maskImage: "linear-gradient(to bottom, black 65%, transparent 100%)",
-          WebkitMaskImage: "linear-gradient(to bottom, black 65%, transparent 100%)",
-        }}
-      />
-    </div>
-  );
-}
+import { AvatarPortrait } from "../AvatarPortrait";
 
 export function About() {
   return (
     <section id="about" className="py-28">
       <div className="max-w-6xl mx-auto px-6">
         <Reveal>
-          <p className="font-mono text-sm text-accent tracking-widest uppercase mb-8">01 · About</p>
+          <h2 className="hud-label mb-8">01 / About</h2>
         </Reveal>
-        <div className="grid md:grid-cols-2 gap-12 items-center">
-          <Reveal delay={0.1}>
-            <p className="text-muted text-lg leading-relaxed">
-              <span className="text-foreground">Data &amp; AI Engineer</span> at{" "}
-              <span className="text-foreground">Airbus</span>, building LLM-based quality
-              analysis systems and ML pipelines for the A330/A350 programs. GCP Professional
-              Cloud Architect &amp; Data Engineer certified.
-              <br />
-              <br />
-              I work at the intersection of data engineering and AI, from data pipelines to
-              fine-tuned LLMs to GenAI products, all in service of one thing: making data useful.
-              <br />
-              <br />
-              Outside of work, I build <span className="text-foreground">CraftCourse</span>, an
-              AI-powered learning platform with 500+ users.
-            </p>
-          </Reveal>
-          <Reveal delay={0.2}>
-            <AvatarPortrait />
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+          <div className="flex flex-col gap-2">
+            <Reveal delay={0.1} className="flex-1">
+              <div className="hud-card h-full p-6 sm:p-8">
+                <h3 className="hud-label mb-6">What I do</h3>
+                <p className="font-display text-2xl leading-snug">
+                  I&apos;m a Data &amp; AI Engineer building LLM-based systems, RAG pipelines, and end-to-end ML and
+                  data pipelines.
+                </p>
+                <p className="mt-5 text-muted leading-relaxed">
+                  GCP Professional Cloud Architect &amp; Data Engineer certified.
+                </p>
+              </div>
+            </Reveal>
+            <Reveal delay={0.15}>
+              <div className="hud-card p-6 sm:p-8">
+                <h3 className="hud-label mb-5">Focus</h3>
+                <p className="text-muted leading-relaxed">
+                  I work at the intersection of data engineering and AI, from data pipelines to fine-tuned LLMs to
+                  GenAI products, all in service of one thing: making data useful.
+                </p>
+              </div>
+            </Reveal>
+            <Reveal delay={0.2}>
+              <div className="hud-card p-6 sm:p-8">
+                <h3 className="hud-label mb-5">Outside of work</h3>
+                <p className="text-muted leading-relaxed">
+                  I build AI-powered edtech apps, like{" "}
+                  <a
+                    href="https://craftcourse.app"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="font-medium text-foreground underline decoration-transparent underline-offset-4 hover:text-accent hover:decoration-accent transition-colors"
+                  >
+                    CraftCourse
+                  </a>
+                  , my latest AI-powered learning platform with 500+ users.
+                </p>
+              </div>
+            </Reveal>
+          </div>
+          <Reveal delay={0.2} className="h-full min-w-0">
+            <div className="flex h-full items-center justify-center">
+              <AvatarPortrait />
+            </div>
           </Reveal>
         </div>
       </div>
