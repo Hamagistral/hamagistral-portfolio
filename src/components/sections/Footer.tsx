@@ -15,9 +15,9 @@ const LINKS = [
 
 export function Footer() {
   return (
-    <footer className="border-t border-line/60 py-10">
+    <footer className="py-10">
       <div className="max-w-6xl mx-auto px-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-muted">
-        <p>Built with passion by Hamza</p>
+        <p className="hud-label">Built with passion by Hamza</p>
         <div className="flex gap-5">
           {LINKS.map(({ href, label, Icon, external }) => (
             <motion.a

@@ -1,7 +1,7 @@
 "use client";
 
 import { motion, type Variants } from "framer-motion";
-import { Download, Send } from "lucide-react";
+import { ArrowDown, ArrowDownRight, Download } from "lucide-react";
 import KeyboardHero from "../KeyboardHero";
 import { Typewriter } from "../Typewriter";
 import { RESUME_URL } from "@/lib/data";
@@ -19,43 +19,36 @@ const item: Variants = {
 export function Hero() {
   return (
     <section id="home" className="relative min-h-screen flex items-center pt-16">
-      <div className="max-w-6xl mx-auto px-6 w-full grid md:grid-cols-2 gap-10 items-center">
+      <div className="max-w-6xl mx-auto px-6 w-full grid grid-cols-1 *:min-w-0 md:grid-cols-2 gap-10 items-center">
         <motion.div variants={container} initial="hidden" animate="show">
-          <motion.p variants={item} className="text-accent mb-3 font-medium tracking-wide">
+          <motion.p variants={item} className="hud-label mb-6">
             Data &amp; AI Engineer
           </motion.p>
           <motion.h1
             variants={item}
-            className="font-display font-bold tracking-tight text-4xl sm:text-5xl lg:text-6xl leading-[1.05] min-h-[1.2em]"
+            className="font-display font-medium tracking-tight whitespace-nowrap text-[clamp(1.9rem,10vw,2.75rem)] md:text-[2.5rem] lg:text-[3.4rem] xl:text-6xl leading-[1.05] min-h-[1.2em]"
           >
-            <Typewriter phrases={["Hi, I'm Hamza", "I build AI systems"]} />
+            {/* Stable text for crawlers and screen readers; the typed text is decorative. */}
+            <span className="sr-only">Hi, I&apos;m Hamza El Belghiti</span>
+            <span aria-hidden="true">
+              <Typewriter phrases={["Hi, I'm Hamza", "I build AI systems"]} />
+            </span>
           </motion.h1>
-          <motion.p variants={item} className="mt-5 text-muted max-w-xl leading-relaxed">
+          <motion.p variants={item} className="mt-6 text-lg text-muted max-w-xl leading-relaxed">
             I turn raw data into pipelines, models,
             <br />
             and products people use.
           </motion.p>
 
-          <motion.div variants={item} className="mt-8 flex flex-wrap items-center gap-4">
-            <motion.a
-              href={RESUME_URL}
-              download
-              whileHover={{ scale: 1.05, y: -2 }}
-              whileTap={{ scale: 0.96 }}
-              className="inline-flex items-center gap-2 px-6 py-3 rounded-lg bg-accent text-[#0a0e17] font-medium hover:opacity-90 transition-opacity"
-            >
-              <Download size={16} strokeWidth={2.25} />
-              Resume
-            </motion.a>
-            <motion.a
-              href="#contact"
-              whileHover={{ scale: 1.05, y: -2, borderColor: "var(--accent)" }}
-              whileTap={{ scale: 0.96 }}
-              className="inline-flex items-center gap-2 px-6 py-3 rounded-lg border border-line hover:text-accent transition-colors"
-            >
-              <Send size={16} strokeWidth={2.25} />
-              Contact me
-            </motion.a>
+          <motion.div variants={item} className="mt-10 flex flex-wrap items-center gap-3">
+            <a href={RESUME_URL} download className="hud-button hud-button-lg">
+              <span>Resume</span>
+              <Download aria-hidden="true" />
+            </a>
+            <a href="#contact" className="hud-button hud-button-lg hud-button-plain">
+              <span>Contact me</span>
+              <ArrowDownRight aria-hidden="true" />
+            </a>
           </motion.div>
         </motion.div>
 
@@ -71,24 +64,13 @@ export function Hero() {
 
       <motion.a
         href="#about"
-        aria-label="Scroll down"
-        className="absolute bottom-8 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2 text-muted hover:text-accent transition-colors"
+        className="absolute bottom-8 left-1/2 -translate-x-1/2 inline-flex items-center gap-2 font-mono text-xs uppercase tracking-wider text-muted hover:text-foreground transition-colors"
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={{ delay: 1, duration: 0.6 }}
       >
-        <span className="text-[11px] font-mono tracking-widest uppercase">Scroll</span>
-        <motion.div
-          className="w-6 h-9 rounded-full border border-line flex justify-center pt-2"
-          animate={{ borderColor: ["var(--border)", "var(--accent)", "var(--border)"] }}
-          transition={{ duration: 2.2, repeat: Infinity, ease: "easeInOut" }}
-        >
-          <motion.span
-            className="w-1 h-1.5 rounded-full bg-accent"
-            animate={{ y: [0, 12, 0], opacity: [1, 0.3, 1] }}
-            transition={{ duration: 1.6, repeat: Infinity, ease: "easeInOut" }}
-          />
-        </motion.div>
+        Scroll
+        <ArrowDown size={14} aria-hidden="true" />
       </motion.a>
     </section>
   );

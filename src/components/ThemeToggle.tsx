@@ -29,7 +29,7 @@ export function ThemeToggle() {
       aria-label="Toggle theme"
       whileHover={{ scale: 1.08 }}
       whileTap={{ scale: 0.92 }}
-      className="w-9 h-9 rounded-lg border border-line flex items-center justify-center text-muted hover:text-foreground hover:border-accent transition-colors overflow-hidden"
+      className="w-9 h-9 rounded bg-foreground/7 flex items-center justify-center text-muted hover:text-foreground transition-colors overflow-hidden"
     >
       <AnimatePresence mode="wait" initial={false}>
         {light ? (

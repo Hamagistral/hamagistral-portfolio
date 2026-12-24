@@ -2,7 +2,7 @@
 
 import { Suspense } from "react";
 import { Canvas } from "@react-three/fiber";
-import { ContactShadows, OrbitControls } from "@react-three/drei";
+import { ContactShadows, Environment, Lightformer, OrbitControls } from "@react-three/drei";
 import { Keyboard } from "./Keyboard";
 import { FitCamera } from "./FitCamera";
 
@@ -18,15 +18,21 @@ export default function KeyboardScene() {
       <FitCamera radius={4.3} />
 
       {/* soft studio: fill + key + warm rim */}
-      <ambientLight intensity={0.55} />
+      <ambientLight intensity={0.5} />
       <directionalLight
         position={[4, 8, 6]}
-        intensity={1.6}
+        intensity={1.9}
+        color="#fff1e4"
         castShadow
         shadow-mapSize={[1024, 1024]}
       />
       <pointLight position={[-6, 3, -4]} intensity={12} color="#ff7a45" />
-      <pointLight position={[6, -2, 4]} intensity={6} color="#6ea8ff" />
+      <pointLight position={[6, -2, 4]} intensity={8} color="#ffd9c2" />
+      <Environment resolution={128} frames={1} environmentIntensity={0.7}>
+        <Lightformer form="rect" intensity={2.4} position={[-5, 5, 4]} scale={[4, 6, 1]} />
+        <Lightformer form="rect" intensity={1.6} position={[6, 3, 3]} scale={[2, 7, 1]} color="#ffd2b5" />
+        <Lightformer form="rect" intensity={1.4} position={[0, 7, -3]} scale={[10, 2, 1]} />
+      </Environment>
 
       <Suspense fallback={null}>
         <Keyboard />

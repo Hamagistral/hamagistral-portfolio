@@ -1,10 +1,10 @@
 "use client";
 
-import { useRef } from "react";
+import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
-import { RoundedBox } from "@react-three/drei";
 import * as THREE from "three";
 import { Keycap } from "./Keycap";
+import { roundedSlab } from "./keyStyle";
 import { KEYS } from "@/lib/data";
 
 const COLS = 6;
@@ -28,29 +28,31 @@ export function Keyboard() {
     group.current.position.y = Math.sin(t * 0.6) * 0.12;
   });
 
-  const width = COLS * PITCH;
-  const depth = ROWS * PITCH;
+  const { shell, glow } = useMemo(() => {
+    const width = COLS * PITCH;
+    const depth = ROWS * PITCH;
+    return {
+      shell: roundedSlab(width + 0.62, depth + 0.62, 0.55, 0.55, 0.12),
+      glow: roundedSlab(width + 0.06, depth + 0.06, 0.04, 0.3, 0.01),
+    };
+  }, []);
 
   return (
     <group ref={group} rotation={[0.58, -0.55, -0.12]}>
-      {/* base plate */}
-      <RoundedBox
-        args={[width + 0.7, 0.75, depth + 0.7]}
-        radius={0.18}
-        smoothness={4}
-        position={[0, -0.55, 0]}
-        castShadow
-        receiveShadow
-      >
-        <meshStandardMaterial color="#15181f" roughness={0.55} metalness={0.25} />
-      </RoundedBox>
+      <mesh geometry={shell} position={[0, -0.45, 0]} castShadow receiveShadow>
+        <meshStandardMaterial color="#5c5c62" roughness={0.42} metalness={0.7} />
+      </mesh>
+      {/* backlight in the gaps between the keys */}
+      <mesh geometry={glow} position={[0, -0.185, 0]}>
+        <meshBasicMaterial color="#d9521c" toneMapped={false} />
+      </mesh>
 
       {KEYS.map((key, i) => {
         const col = i % COLS;
         const row = Math.floor(i / COLS);
         const x = (col - (COLS - 1) / 2) * PITCH;
         const z = (row - (ROWS - 1) / 2) * PITCH;
-        return <Keycap key={key.slug} keyData={key} position={[x, 0, z]} />;
+        return <Keycap key={key.slug} keyData={key} index={i} position={[x, 0, z]} />;
       })}
     </group>
   );

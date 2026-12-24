@@ -2,33 +2,29 @@
 
 import { useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
-import { RoundedBox, Html } from "@react-three/drei";
+import { Html } from "@react-three/drei";
 import * as THREE from "three";
 import { useIconTexture } from "./useIconTexture";
+import { keyTone, roundedSlab } from "./keyStyle";
 import type { Key } from "@/lib/data";
 
 const ACCENT = "#ff7a45";
 
-// Perceived luminance — light caps get a dark icon for contrast.
-function isLight(hex: string) {
-  const n = parseInt(hex.slice(1), 16);
-  const r = (n >> 16) & 255;
-  const g = (n >> 8) & 255;
-  const b = n & 255;
-  return (0.299 * r + 0.587 * g + 0.114 * b) / 255 > 0.62;
-}
+// Every key shares one shape
+const CAP = roundedSlab(0.9, 0.9, 0.55, 0.24, 0.09, 0.1);
 
 type Props = {
   keyData: Key;
+  index: number;
   position: [number, number, number];
 };
 
-export function Keycap({ keyData, position }: Props) {
+export function Keycap({ keyData, index, position }: Props) {
   const group = useRef<THREE.Group>(null);
   const material = useRef<THREE.MeshStandardMaterial>(null);
   const [hovered, setHovered] = useState(false);
-  const iconFill = isLight(keyData.color) ? "#16181d" : "#ffffff";
-  const texture = useIconTexture(keyData.slug, iconFill);
+  const tone = keyTone(index);
+  const texture = useIconTexture(keyData.slug, tone.icon);
 
   useFrame((_, delta) => {
     if (!group.current || !material.current) return;
@@ -52,26 +48,26 @@ export function Keycap({ keyData, position }: Props) {
       onPointerOver={(e) => {
         e.stopPropagation();
         setHovered(true);
-        document.body.style.cursor = "pointer";
+        document.body.style.cursor = "var(--cursor-hand)";
       }}
       onPointerOut={() => {
         setHovered(false);
-        document.body.style.cursor = "auto";
+        document.body.style.cursor = "";
       }}
     >
-      <RoundedBox args={[0.92, 0.55, 0.92]} radius={0.1} smoothness={4} castShadow>
+      <mesh geometry={CAP} castShadow receiveShadow>
         <meshStandardMaterial
           ref={material}
-          color={keyData.color}
-          roughness={0.38}
-          metalness={0.08}
+          color={tone.cap}
+          roughness={0.5}
+          metalness={0.05}
           emissive={ACCENT}
           emissiveIntensity={0}
         />
-      </RoundedBox>
+      </mesh>
       {texture && (
         <mesh position={[0, 0.283, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-          <planeGeometry args={[0.8, 0.8]} />
+          <planeGeometry args={[0.72, 0.72]} />
           <meshStandardMaterial
             map={texture}
             transparent
@@ -91,16 +87,13 @@ export function Keycap({ keyData, position }: Props) {
           <span
             style={{
               display: "inline-block",
-              fontSize: "11px",
-              fontFamily: "var(--font-inter), sans-serif",
-              letterSpacing: "0.04em",
+              fontSize: "13px",
+              fontWeight: 500,
+              fontFamily: "var(--font-figtree), sans-serif",
               padding: "5px 12px",
-              borderRadius: "8px",
-              background: "rgba(10,14,23,0.92)",
-              border: "1px solid rgba(255,122,69,0.55)",
-              color: "#e8eaf0",
-              backdropFilter: "blur(4px)",
-              boxShadow: "0 6px 20px rgba(0,0,0,0.4)",
+              borderRadius: "4px",
+              background: "rgba(12,12,12,0.9)",
+              color: "#f3efe9",
             }}
           >
             {keyData.label}

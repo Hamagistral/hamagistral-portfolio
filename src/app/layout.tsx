@@ -1,32 +1,33 @@
 import type { Metadata } from "next";
-import { Inter, Space_Grotesk } from "next/font/google";
-import { CustomCursor } from "@/components/CustomCursor";
+import { Figtree, IBM_Plex_Mono } from "next/font/google";
 import { StarsBackground } from "@/components/StarsBackground";
 import { SocialSidebar } from "@/components/SocialSidebar";
 import "./globals.css";
 
-const inter = Inter({
-  variable: "--font-inter",
+const figtree = Figtree({
+  variable: "--font-figtree",
   subsets: ["latin"],
 });
 
-const spaceGrotesk = Space_Grotesk({
-  variable: "--font-space-grotesk",
+const plexMono = IBM_Plex_Mono({
+  variable: "--font-plex-mono",
   subsets: ["latin"],
+  weight: ["400", "500"],
 });
 
 export const metadata: Metadata = {
   title: "Hamza El Belghiti | Data & AI Engineer",
   description:
-    "Data & AI Engineer at Airbus. I build data pipelines, AI systems, and dashboards that drive real business decisions.",
+    "Data & AI Engineer in Toulouse, France. I build data pipelines, AI systems, and dashboards that drive real business decisions.",
   metadataBase: new URL("https://hamagistral.dev"),
   openGraph: {
     title: "Hamza El Belghiti | Data & AI Engineer",
     description:
-      "Data & AI Engineer at Airbus. I build data pipelines, AI systems, and dashboards.",
+      "Data & AI Engineer in Toulouse, France. I build data pipelines, AI systems, and dashboards.",
     url: "https://hamagistral.dev",
     type: "website",
   },
+  twitter: { card: "summary_large_image" },
   icons: {
     icon: [
       { url: "/favicon/favicon-16x16.png", sizes: "16x16", type: "image/png" },
@@ -49,13 +50,12 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${inter.variable} ${spaceGrotesk.variable} h-full antialiased`}
+      className={`${figtree.variable} ${plexMono.variable} h-full antialiased`}
       suppressHydrationWarning
     >
       <body className="min-h-full flex flex-col">
         <script dangerouslySetInnerHTML={{ __html: themeInit }} />
         <StarsBackground />
-        <CustomCursor />
         <SocialSidebar />
         {children}
       </body>

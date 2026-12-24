@@ -1,47 +1,40 @@
 import { Reveal } from "../Reveal";
 import { EXPERIENCE } from "@/lib/data";
 
-export function Experience() {
+export function ExperienceContent() {
   return (
-    <section id="experience" className="py-28">
-      <div className="max-w-6xl mx-auto px-6">
-        <Reveal>
-          <p className="font-mono text-sm text-accent tracking-widest uppercase mb-3">03 · Experience</p>
-          <h2 className="font-display font-bold tracking-tight text-4xl sm:text-5xl mb-12">
-            Where I&apos;ve worked
-          </h2>
-        </Reveal>
-        <div className="flex flex-col gap-6">
-          {EXPERIENCE.map((exp, i) => (
-            <Reveal key={exp.company + exp.period} delay={i * 0.08}>
-              <article className="group border border-line rounded-2xl p-7 md:p-9 hover:border-accent/50 hover:-translate-y-1 transition-all duration-300 bg-surface/40">
-                <div className="flex flex-wrap items-baseline justify-between gap-2 mb-1">
-                  <h3 className="font-display font-bold text-2xl">{exp.role}</h3>
-                  <span className="text-sm text-muted font-mono">{exp.period}</span>
-                </div>
-                <p className="text-muted mb-5">
-                  {exp.company} · {exp.location}
-                </p>
-                <ul className="space-y-2 mb-6">
+    <div className="flex flex-col gap-2">
+      {EXPERIENCE.map((exp, i) => (
+        <Reveal key={exp.company + exp.period} delay={i * 0.08}>
+          <article className="hud-card grid gap-x-10 gap-y-6 p-6 sm:p-7 md:grid-cols-[13rem_1fr]">
+            <div>
+              <p className="hud-label">{exp.period}</p>
+              <p className="mt-4 text-lg font-medium">{exp.company}</p>
+              <p className="text-sm text-muted">{exp.location}</p>
+            </div>
+            <div>
+              <h3 className="font-display font-medium text-2xl">{exp.role}</h3>
+              {exp.bullets.length > 0 && (
+                <ul className="mt-5 space-y-2.5">
                   {exp.bullets.map((b) => (
-                    <li key={b} className="text-muted leading-relaxed flex gap-3">
-                      <span className="text-accent mt-[2px]">▸</span>
+                    <li key={b} className="flex gap-3 leading-relaxed text-muted">
+                      <span className="mt-[0.65em] h-1.5 w-1.5 shrink-0 bg-accent" aria-hidden="true" />
                       <span>{b}</span>
                     </li>
                   ))}
                 </ul>
-                <div className="flex flex-wrap gap-2">
+              )}
+              {exp.tags.length > 0 && (
+                <ul className="mt-6 flex flex-wrap gap-1.5">
                   {exp.tags.map((t) => (
-                    <span key={t} className="text-xs px-3 py-1 rounded-full border border-line text-muted">
-                      {t}
-                    </span>
+                    <li key={t} className="hud-chip">{t}</li>
                   ))}
-                </div>
-              </article>
-            </Reveal>
-          ))}
-        </div>
-      </div>
-    </section>
+                </ul>
+              )}
+            </div>
+          </article>
+        </Reveal>
+      ))}
+    </div>
   );
 }

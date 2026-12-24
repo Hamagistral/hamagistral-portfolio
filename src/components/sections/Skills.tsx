@@ -1,85 +1,59 @@
 "use client";
 
-import { motion } from "framer-motion";
 import { BadgeCheck } from "lucide-react";
-import KeyboardHero from "../KeyboardHero";
 import { Reveal } from "../Reveal";
-import { TiltCard } from "../TiltCard";
 import { SkillIcon } from "../SkillIcon";
 import { SKILLS, CERTIFICATIONS } from "@/lib/data";
 import { SKILL_ICONS, CERT_ICONS } from "@/lib/skillIcons";
 
-export function Skills() {
+export function SkillsContent() {
   return (
-    <section id="skills" className="py-28">
-      <div className="max-w-6xl mx-auto px-6">
-        <Reveal>
-          <p className="font-mono text-sm text-accent tracking-widest uppercase mb-3 text-center">02 · Skills</p>
-          <h2 className="font-display font-bold tracking-tight text-4xl sm:text-5xl mb-8 text-center">
-            Tools I reach for
-          </h2>
-        </Reveal>
-
-        <Reveal delay={0.1}>
-          <KeyboardHero className="h-[420px] sm:h-[520px] md:h-[620px] w-full mb-14" />
-        </Reveal>
-
-        <div className="grid sm:grid-cols-2 gap-6 mb-14">
-          {SKILLS.map((group, i) => (
-            <Reveal key={group.category} delay={(i % 2) * 0.08}>
-              <motion.div
-                whileHover={{ y: -4 }}
-                className="border border-line rounded-2xl p-7 h-full hover:border-accent/50 transition-colors"
-              >
-                <h3 className="font-display font-bold text-xl mb-5">{group.category}</h3>
-                <div className="flex flex-wrap gap-2.5">
-                  {group.items.map((item) => {
-                    const icon = SKILL_ICONS[item];
-                    return (
-                      <motion.span
-                        key={item}
-                        whileHover={{ scale: 1.08, y: -1 }}
-                        className="inline-flex items-center gap-2 text-sm px-3.5 py-2 rounded-full border border-line text-muted hover:text-foreground hover:border-accent/50 transition-colors"
-                      >
-                        {icon && <SkillIcon icon={icon} size={16} />}
-                        {item}
-                      </motion.span>
-                    );
-                  })}
-                </div>
-              </motion.div>
-            </Reveal>
-          ))}
-        </div>
-
-        <Reveal delay={0.15}>
-          <p className="font-mono text-sm text-muted tracking-widest uppercase mb-4">Certifications</p>
-          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
-            {CERTIFICATIONS.map((c) => {
-              const icon = CERT_ICONS[c.issuer];
-              return (
-                <TiltCard key={c.name} className="px-5 py-4">
-                  <div className="relative z-10 flex items-center gap-4">
-                    <div className="w-11 h-11 rounded-xl bg-background/60 border border-line/70 flex items-center justify-center shrink-0">
-                      {icon ? (
-                        <SkillIcon icon={icon} size={22} />
-                      ) : (
-                        <BadgeCheck size={20} className="text-accent" />
-                      )}
-                    </div>
-                    <div>
-                      <p className="text-sm font-medium leading-snug">{c.name}</p>
-                      <p className="text-xs text-muted mt-0.5">
-                        {c.issuer} · {c.year}
-                      </p>
-                    </div>
-                  </div>
-                </TiltCard>
-              );
-            })}
-          </div>
-        </Reveal>
+    <>
+      <div className="grid sm:grid-cols-2 gap-2 mb-14">
+        {SKILLS.map((group, i) => (
+          <Reveal key={group.category} delay={(i % 2) * 0.08}>
+            <div className="hud-card h-full p-6 sm:p-7">
+              <div className="flex items-baseline justify-between gap-4 mb-8">
+                <h3 className="font-display font-medium text-2xl">{group.category}</h3>
+                <span className="font-mono text-xs text-muted">{String(group.items.length).padStart(2, "0")}</span>
+              </div>
+              <ul className="flex flex-wrap gap-1.5">
+                {group.items.map((item) => {
+                  const icon = SKILL_ICONS[item];
+                  return (
+                    <li key={item} className="hud-chip">
+                      {icon && <SkillIcon icon={icon} size={15} />}
+                      {item}
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          </Reveal>
+        ))}
       </div>
-    </section>
+
+      <Reveal delay={0.15}>
+        <p className="hud-label mb-5">Certifications</p>
+        <ul className="grid sm:grid-cols-2 lg:grid-cols-3 gap-2">
+          {CERTIFICATIONS.map((c) => {
+            const icon = CERT_ICONS[c.issuer];
+            return (
+              <li key={c.name} className="hud-card flex items-start gap-4 p-5">
+                <span className="mt-0.5 shrink-0">
+                  {icon ? <SkillIcon icon={icon} size={22} /> : <BadgeCheck size={22} className="text-accent" />}
+                </span>
+                <div>
+                  <p className="font-medium leading-snug">{c.name}</p>
+                  <p className="font-mono text-xs text-muted mt-2">
+                    {c.issuer} / {c.year}
+                  </p>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      </Reveal>
+    </>
   );
 }
