@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { KEYS } from "@/lib/data";
 import { keyTone } from "./three/keyStyle";
 
-// Static fallback for mobile / reduced-motion / while the canvas loads.
+// Flat fallback, only for browsers without WebGL.
 function StaticKeys() {
   return (
     <div className="grid grid-cols-6 gap-2 max-w-sm mx-auto rotate-[-4deg]">
@@ -28,14 +28,17 @@ function StaticKeys() {
   );
 }
 
-const KeyboardScene = dynamic(() => import("./three/KeyboardScene"), {
+const KeyboardScene = dynamic(() => import("./three/scenes").then((m) => m.KeyboardScene), {
   ssr: false,
-  loading: () => (
-    <div className="h-full w-full flex items-center justify-center">
-      <StaticKeys />
-    </div>
-  ),
 });
+
+function hasWebGL() {
+  const gl = document.createElement("canvas").getContext("webgl2");
+  gl?.getExtension("WEBGL_lose_context")?.loseContext();
+  return Boolean(gl);
+}
+
+type Mode = { webgl: boolean; compact: boolean; touch: boolean; still: boolean };
 
 type Props = {
   className?: string;
@@ -44,29 +47,35 @@ type Props = {
 export default function KeyboardHero({
   className = "h-[340px] sm:h-[400px] md:h-[460px] w-full",
 }: Props) {
-  const [enable3d, setEnable3d] = useState<boolean | null>(null);
-  const [inView, setInView] = useState(false);
+  const [mode, setMode] = useState<Mode | null>(null);
+  const [near, setNear] = useState(false); // has been close to the viewport
+  const [visible, setVisible] = useState(false);
   const wrapperRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const small = window.matchMedia("(max-width: 767px)").matches;
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    setEnable3d(!small && !reduced);
+    // The text comes first: 3D waits for the browser to be free
+    const idle = window.requestIdleCallback ?? ((run: () => void) => window.setTimeout(run, 200));
+    const cancel = window.cancelIdleCallback ?? window.clearTimeout;
+    const matches = (query: string) => window.matchMedia(query).matches;
+    const id = idle(() => setMode({
+      webgl: hasWebGL(),
+      compact: matches("(max-width: 767px)"),
+      touch: matches("(pointer: coarse)"),
+      still: matches("(prefers-reduced-motion: reduce)"),
+    }), { timeout: 1200 });
+    return () => cancel(id);
   }, []);
 
-  // Only mount the WebGL canvas once this instance scrolls near the viewport
-  // — cheap when there's more than one keyboard on the page.
+  // Mount the canvas once it is near the viewport, and stop drawing off-screen.
   useEffect(() => {
     const el = wrapperRef.current;
     if (!el) return;
     const observer = new IntersectionObserver(
       ([entry]) => {
-        if (entry.isIntersecting) {
-          setInView(true);
-          observer.disconnect();
-        }
+        setVisible(entry.isIntersecting);
+        if (entry.isIntersecting) setNear(true);
       },
-      { rootMargin: "200px" }
+      { rootMargin: "100px" }
     );
     observer.observe(el);
     return () => observer.disconnect();
@@ -74,8 +83,12 @@ export default function KeyboardHero({
 
   return (
     <div ref={wrapperRef} className={className} aria-label="3D tech-stack keyboard">
-      {enable3d === null ? null : enable3d && inView ? (
-        <KeyboardScene />
+      {!mode || !near ? null : mode.webgl ? (
+        <KeyboardScene
+          compact={mode.compact}
+          touch={mode.touch}
+          frameloop={!visible ? "never" : mode.still ? "demand" : "always"}
+        />
       ) : (
         <div className="h-full w-full flex items-center justify-center">
           <StaticKeys />

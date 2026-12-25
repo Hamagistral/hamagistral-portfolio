@@ -1,16 +1,18 @@
 "use client";
 
-import { Component, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { Component, useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import dynamic from "next/dynamic";
-import { ArrowDownRight, List, Monitor, X } from "lucide-react";
+import { ArrowDownRight, List, Monitor, Volume2, VolumeX, X } from "lucide-react";
 import { FOLDERS, OPEN_FOLDER_EVENT, type FolderId, type SpotId } from "../os/config";
+import { playSound, setSound, soundChoice, soundVolume, unlockSound } from "../os/sound";
 import type { Goal } from "../os/World";
 import { SkillsContent } from "./Skills";
 import { ExperienceContent } from "./Experience";
 import { ProjectsContent } from "./Projects";
 import { BlogContent } from "./Blog";
 
-const World = dynamic(() => import("../os/World"), { ssr: false });
+const World = dynamic(() => import("../three/scenes").then((m) => m.World), { ssr: false });
+const BugInvaders = dynamic(() => import("../os/arcade/BugInvaders"), { ssr: false });
 
 const CONTENT: Record<FolderId, ReactNode> = {
   skills: <SkillsContent />,
@@ -42,6 +44,7 @@ export function ComputerSection() {
   const windowRef = useRef<HTMLDivElement>(null);
   const keys = useRef(new Set<string>());
   const jokes = useRef(0);
+  const celebrated = useRef(false);
 
   const [quick, setQuick] = useState(false);
   const [mounted, setMounted] = useState(false);
@@ -54,8 +57,42 @@ export function ComputerSection() {
   const [goal, setGoal] = useState<Goal | null>(null);
   const [folder, setFolder] = useState<FolderId | null>(null);
   const [windowOpen, setWindowOpen] = useState(false);
+  const [gaming, setGaming] = useState(false);
   const [visited, setVisited] = useState<FolderId[]>([]);
   const [toast, setToast] = useState<string | null>(null);
+  const sound = useSyncExternalStore(soundChoice.subscribe, soundChoice.get, soundChoice.getServer);
+  const volume = useSyncExternalStore(soundVolume.subscribe, soundVolume.get, soundVolume.getServer);
+  const [volumeTip, setVolumeTip] = useState(0); // phones: the slider shows for a moment after a change
+
+  const toggleSound = useCallback(() => {
+    if (soundChoice.get()) soundChoice.set(false);
+    else if (soundVolume.get() === 0) soundVolume.set(0.5);
+    else soundChoice.set(true);
+    setVolumeTip((n) => n + 1);
+  }, []);
+
+  const changeVolume = useCallback((value: number) => {
+    soundVolume.set(value);
+    setVolumeTip((n) => n + 1);
+  }, []);
+
+  useEffect(() => {
+    if (!volumeTip) return;
+    const t = setTimeout(() => setVolumeTip(0), 3500);
+    return () => clearTimeout(t);
+  }, [volumeTip]);
+
+  // The first click, tap or key press anywhere on the page allows sound
+  useEffect(() => {
+    const events = ["click", "touchend", "keydown"];
+    events.forEach((e) => window.addEventListener(e, unlockSound, true));
+    return () => events.forEach((e) => window.removeEventListener(e, unlockSound, true));
+  }, []);
+
+  useEffect(() => {
+    setSound(sound && inside && !quick, windowOpen || gaming);
+  }, [sound, inside, quick, windowOpen, gaming]);
+  useEffect(() => () => setSound(false), []);
 
   const scrollInside = useCallback(() => {
     const el = track.current;
@@ -66,6 +103,7 @@ export function ComputerSection() {
 
   const showWindow = useCallback((id: FolderId) => {
     keys.current.clear();
+    setGaming(false);
     setFolder(id);
     setWindowOpen(true);
     setVisited((v) => (v.includes(id) ? v : [...v, id]));
@@ -75,6 +113,7 @@ export function ComputerSection() {
   const visit = useCallback(
     (id: FolderId) => {
       if (folder) return;
+      setGaming(false);
       if (ready && inside) setGoal((g) => ({ id, n: (g?.n ?? 0) + 1 }));
       else {
         scrollInside();
@@ -85,19 +124,47 @@ export function ComputerSection() {
   );
 
   const close = useCallback(() => {
+    const celebrate = visited.length === FOLDERS.length && !celebrated.current;
+    if (celebrate) celebrated.current = true;
+    playSound(celebrate ? "done" : "close");
     setWindowOpen(false);
     setFolder(null);
+    track.current?.focus({ preventScroll: true });
+  }, [visited]);
+
+  const openArcade = useCallback(() => {
+    if (folder) return;
+    keys.current.clear();
+    playSound("open");
+    setGaming(true);
+  }, [folder]);
+
+  const leaveArcade = useCallback(() => {
+    playSound("close");
+    setGaming(false);
     track.current?.focus({ preventScroll: true });
   }, []);
 
   const start = useCallback(() => {
     scrollInside();
+    playSound("start");
     setPlaying(true);
     track.current?.focus({ preventScroll: true });
   }, [scrollInside]);
 
   const lookInBin = useCallback(() => {
+    playSound("bin");
     setToast(BIN_JOKES[jokes.current++ % BIN_JOKES.length]);
+  }, []);
+
+  const onNear = useCallback((spot: SpotId | null) => {
+    if (spot) playSound("near");
+    setNear(spot);
+  }, []);
+
+  const onArrive = useCallback((id: FolderId) => {
+    playSound("open");
+    setFolder(id);
   }, []);
 
   useEffect(() => {
@@ -109,14 +176,11 @@ export function ComputerSection() {
   useEffect(() => {
     const el = track.current;
     if (!el) return;
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        setInView(entry.isIntersecting);
-        if (entry.isIntersecting) setMounted(true);
-      },
-      { rootMargin: "400px" }
-    );
-    observer.observe(el);
+    // Prepared while About is on screen, drawn only while visible
+    const nearby = new IntersectionObserver(([entry]) => entry.isIntersecting && setMounted(true), { rootMargin: "600px" });
+    const visible = new IntersectionObserver(([entry]) => setInView(entry.isIntersecting));
+    nearby.observe(el);
+    visible.observe(el);
     const onScroll = () => {
       const r = el.getBoundingClientRect();
       const progress = -r.top / Math.max(1, r.height - window.innerHeight);
@@ -126,12 +190,14 @@ export function ComputerSection() {
       if (!now) {
         keys.current.clear();
         setPlaying(false);
+        setGaming(false);
       }
     };
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onScroll);
     return () => {
-      observer.disconnect();
+      nearby.disconnect();
+      visible.disconnect();
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onScroll);
     };
@@ -176,12 +242,25 @@ export function ComputerSection() {
     const pressedKeys = keys.current;
     const onDown = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
+      const typing = (e.target as HTMLElement).closest("input, textarea, select, [contenteditable]");
+      if (inside && !typing && !e.repeat && e.key.toLowerCase() === "m") {
+        toggleSound();
+        return;
+      }
+      if (inside && !typing && ["+", "=", "-"].includes(e.key)) {
+        changeVolume(soundVolume.get() + (e.key === "-" ? -0.1 : 0.1));
+        return;
+      }
       if (windowOpen) {
         if (e.key === "Escape") close();
         return;
       }
+      if (gaming) {
+        if (e.key === "Escape") leaveArcade();
+        return;
+      }
       const target = e.target as HTMLElement;
-      if (target.closest("input, textarea, select, [contenteditable]")) return;
+      if (typing) return;
       const onControl = target.closest("a, button") !== null;
       if (!playing) {
         if (e.key === "Enter" && inside && !onControl) {
@@ -198,6 +277,7 @@ export function ComputerSection() {
         setPlaying(false);
       } else if ((e.code === "KeyE" || (e.key === "Enter" && !onControl)) && !e.repeat) {
         if (near === "bin") lookInBin();
+        else if (near === "arcade") openArcade();
         else if (near) visit(near);
       }
     };
@@ -211,12 +291,13 @@ export function ComputerSection() {
       window.removeEventListener("keyup", onUp);
       window.removeEventListener("blur", onBlur);
     };
-  }, [close, inside, lookInBin, near, playing, quick, start, visit, windowOpen]);
+  }, [changeVolume, close, gaming, inside, leaveArcade, lookInBin, near, openArcade, playing, quick, start, toggleSound, visit, windowOpen]);
 
   const toggleQuick = () => {
     setQuick((q) => !q);
     setReady(false);
     setPlaying(false);
+    setGaming(false);
     setFolder(null);
     setWindowOpen(false);
     requestAnimationFrame(() => track.current?.scrollIntoView({ behavior: "instant" }));
@@ -224,6 +305,20 @@ export function ComputerSection() {
 
   const done = visited.length === FOLDERS.length;
   const current = FOLDERS.find((f) => f.id === folder);
+  const volumeSlider = (
+    <input
+      type="range"
+      min={0}
+      max={100}
+      step={5}
+      value={sound ? Math.round(volume * 100) : 0}
+      onChange={(e) => changeVolume(Number(e.target.value) / 100)}
+      // Hand the arrow keys back to the character
+      onPointerUp={() => track.current?.focus({ preventScroll: true })}
+      className="os-volume"
+      aria-label="Music and sounds volume"
+    />
+  );
 
   return (
     <section
@@ -245,19 +340,21 @@ export function ComputerSection() {
               {mounted && (
                 <SceneBoundary>
                   <World
-                    active={inView}
+                    active={inView || !ready}
                     onReady={() => setReady(true)}
                     track={track}
                     keys={keys}
-                    playing={playing && !folder}
+                    playing={playing && !folder && !gaming}
+                    gaming={gaming}
+                    onArcade={openArcade}
                     goal={goal}
                     openFolder={folder}
                     near={near}
                     visited={visited}
-                    onNear={setNear}
+                    onNear={onNear}
                     onSelect={visit}
                     onBin={lookInBin}
-                    onArrive={setFolder}
+                    onArrive={onArrive}
                     onEntered={showWindow}
                   />
                 </SceneBoundary>
@@ -273,12 +370,14 @@ export function ComputerSection() {
               <p className="mt-3 text-sm text-muted">Keep scrolling to go in</p>
             </div>
 
-            {inside && !windowOpen && (
+            {gaming && !windowOpen && <BugInvaders onClose={leaveArcade} />}
+
+            {inside && !windowOpen && !gaming && (
               <div className="absolute inset-x-0 bottom-20 z-10 flex flex-col items-center gap-3 px-4 pointer-events-none">
                 {toast && <p role="status" className="os-bubble">{toast}</p>}
                 {playing ? (
                   <p className="os-hint">
-                    <kbd>↑</kbd> <kbd>←</kbd> <kbd>↓</kbd> <kbd>→</kbd> move · <kbd>E</kbd> open · <kbd>Esc</kbd> exit
+                    <kbd>↑</kbd> <kbd>←</kbd> <kbd>↓</kbd> <kbd>→</kbd> move · <kbd>E</kbd> open · <kbd>M</kbd> sound · <kbd>Esc</kbd> exit
                   </p>
                 ) : (
                   <>
@@ -292,6 +391,13 @@ export function ComputerSection() {
               </div>
             )}
 
+            {inside && volumeTip > 0 && (
+              <div className="os-hint md:hidden absolute right-3 bottom-[68px] z-30 flex! items-center gap-3">
+                <Volume2 size={16} aria-hidden="true" />
+                {volumeSlider}
+              </div>
+            )}
+
             <div className={`os-taskbar ${inside ? "translate-y-0" : "translate-y-full invisible"}`}>
               <div className="flex gap-1.5 overflow-x-auto">
                 {FOLDERS.map((f) => (
@@ -299,6 +405,9 @@ export function ComputerSection() {
                     {f.name}
                   </button>
                 ))}
+                <button type="button" onClick={gaming ? leaveArcade : openArcade} className="os-task" aria-pressed={gaming}>
+                  Arcade
+                </button>
               </div>
               <div className="flex items-center gap-1.5 shrink-0">
                 {done ? (
@@ -306,6 +415,16 @@ export function ComputerSection() {
                 ) : (
                   <span className="hidden sm:inline px-2">{visited.length}/{FOLDERS.length} explored</span>
                 )}
+                <button
+                  type="button"
+                  onClick={toggleSound}
+                  className="os-task"
+                  aria-label={sound ? "Turn music and sounds off" : "Turn music and sounds on"}
+                >
+                  {sound ? <Volume2 size={16} aria-hidden="true" /> : <VolumeX size={16} aria-hidden="true" />}
+                  <span className="hidden sm:inline">{sound ? "Music on" : "Music off"}</span>
+                </button>
+                <span className="hidden md:flex items-center pr-2">{volumeSlider}</span>
                 <button type="button" onClick={toggleQuick} className="os-task">
                   <List size={14} aria-hidden="true" />
                   <span className="hidden sm:inline">Quick view</span>

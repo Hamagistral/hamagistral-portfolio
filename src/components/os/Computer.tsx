@@ -102,7 +102,7 @@ function keycaps(kind: KeySpec["kind"]) {
     KEYS.filter((k) => k.kind === kind).map((k) => {
       const w = k.w * PITCH - 0.075;
       const d = PITCH - 0.075;
-      const g = new RoundedBoxGeometry(w, KEY_HEIGHT, d, 3, 0.07);
+      const g = new RoundedBoxGeometry(w, KEY_HEIGHT, d, 2, 0.07);
       const p = g.attributes.position;
       for (let i = 0; i < p.count; i++) {
         const up = p.getY(i) / KEY_HEIGHT + 0.5;

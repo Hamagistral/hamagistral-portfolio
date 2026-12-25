@@ -4,12 +4,15 @@ import { useRef, type RefObject } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
 import { Environment, Html, Lightformer } from "@react-three/drei";
 import * as THREE from "three";
-import { BIN, FOLDERS, FOLDER_Z, type FolderId, type SpotId } from "./config";
+import { ARCADE, BIN, FOLDERS, FOLDER_Z, type FolderId, type SpotId } from "./config";
+import { Adaptive, Warm } from "../three/Adaptive";
 import { Computer } from "./Computer";
 import { Folder3D } from "./Folder3D";
 import { MiniMe } from "./MiniMe";
 import { usePalette } from "./palette";
 import { Room } from "./Room";
+
+const MAX_DPR = 1.5;
 
 export type Goal = { id: FolderId; n: number };
 
@@ -27,6 +30,9 @@ type SceneProps = {
   onNear: (spot: SpotId | null) => void;
   onSelect: (id: FolderId) => void;
   onBin: () => void;
+  /** Standing at the arcade with its game open. */
+  gaming: boolean;
+  onArcade: () => void;
   onArrive: (id: FolderId) => void;
   onEntered: (id: FolderId) => void;
 };
@@ -67,6 +73,13 @@ function Scene(props: SceneProps) {
       s.id = openFolder;
     }
 
+    if (props.gaming && s.mode !== "inside") {
+      s.mode = "free";
+      p.position.set(BOUNDS.x, 0, ARCADE.z);
+      p.rotation.y = Math.PI / 2;
+      p.scale.setScalar(1);
+    }
+
     const moveTowards = (dx: number, dz: number, step: number) => {
       const len = Math.hypot(dx, dz);
       if (len < 1e-4) return;
@@ -86,14 +99,6 @@ function Scene(props: SceneProps) {
         moveTowards(dx * 100, dz * 100, SPEED * delta);
         p.position.x = THREE.MathUtils.clamp(p.position.x, -BOUNDS.x, BOUNDS.x);
         p.position.z = THREE.MathUtils.clamp(p.position.z, BOUNDS.back, BOUNDS.front);
-        // Walk around the bin, not through it
-        const bx = p.position.x - BIN.x;
-        const bz = p.position.z - (BIN.z - 0.9);
-        const gap = Math.hypot(bx, bz);
-        if (gap > 0 && gap < 0.95) {
-          p.position.x = BIN.x + (bx / gap) * 0.95;
-          p.position.z = BIN.z - 0.9 + (bz / gap) * 0.95;
-        }
       } else if (s.mode === "walk") {
         const tx = folderX(s.id) - p.position.x;
         const tz = FRONT_Z + 0.5 - p.position.z;
@@ -140,7 +145,7 @@ function Scene(props: SceneProps) {
     if (playing && s.mode === "free") {
       const f = FOLDERS.find((d) => Math.abs(d.x - p.position.x) < 1.45 && p.position.z < 1.2);
       if (f) reach = f.id;
-      else if (Math.hypot(BIN.x - p.position.x, BIN.z - p.position.z) < 1.6) reach = "bin";
+      else if (p.position.x > 7) reach = p.position.z < 0.1 ? "arcade" : "bin";
     }
     if (reach !== s.near) {
       s.near = reach;
@@ -210,7 +215,7 @@ function Scene(props: SceneProps) {
       ))}
 
       <group
-        position={[BIN.x, 0, BIN.z - 0.9]}
+        position={[BIN.x, 0, BIN.z]}
         onClick={(e) => {
           e.stopPropagation();
           props.onBin();
@@ -233,6 +238,27 @@ function Scene(props: SceneProps) {
         )}
       </group>
 
+      <group position={[ARCADE.x, 0, ARCADE.z]}>
+        {/* the cabinet is part of the room; this only catches clicks */}
+        <mesh
+          position={[-0.1, 1.45, 0]}
+          visible={false}
+          onClick={(e) => {
+            e.stopPropagation();
+            props.onArcade();
+          }}
+        >
+          <boxGeometry args={[1.3, 2.9, 1.2]} />
+        </mesh>
+        {near === "arcade" && (
+          <Html center position={[-0.4, 3.25, 0]} zIndexRange={[5, 0]} style={{ pointerEvents: "none", whiteSpace: "nowrap" }}>
+            <span className="os-bubble">
+              <kbd>E</kbd> Play
+            </span>
+          </Html>
+        )}
+      </group>
+
       <group ref={player} position={[0, 0, 0]}>
         <MiniMe speed={speed} />
       </group>
@@ -244,14 +270,15 @@ export default function World({ active, onReady, ...scene }: SceneProps & { acti
   return (
     <Canvas
       camera={{ position: [-9, 8.5, 37], fov: 38, near: 0.3, far: 140 }}
-      dpr={[1, 1.75]}
+      dpr={[1, MAX_DPR]}
       frameloop={active ? "always" : "never"}
       gl={{ antialias: true, alpha: true }}
-      shadows
+      shadows="percentage"
       style={{ touchAction: "pan-y" }}
-      onCreated={onReady}
     >
+      <Adaptive maxDpr={MAX_DPR} />
       <Scene {...scene} />
+      <Warm onReady={onReady} />
     </Canvas>
   );
 }

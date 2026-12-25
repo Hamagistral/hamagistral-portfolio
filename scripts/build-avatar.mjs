@@ -4,7 +4,7 @@
 // surface nets, simplified, and stored quantized. Units: head is ~2 wide,
 // y up, face towards +z. meshoptimizer is installed through @types/three.
 import { writeFileSync } from "node:fs";
-import { MeshoptSimplifier } from "meshoptimizer";
+import { MeshoptEncoder, MeshoptSimplifier } from "meshoptimizer";
 
 const { min, max, abs, sin, cos, exp, hypot, PI, atan2, floor } = Math;
 const clamp = (x, a = 0, b = 1) => min(b, max(a, x));
@@ -336,7 +336,7 @@ function skinColor(x, y, z) {
 const WHITE = () => [1, 1, 1], EVEN = [1, 1, 1], WARM = [1, 1.3, 1.45];
 const parts = [
   { name: "head", f: headSdf, lo: [-1.45, -2.05, -1.4], hi: [1.45, 2.1, 1.45], h: 0.0185, keep: 0.14, color: skinColor, tint: WARM },
-  { name: "hair", f: hairSdf, lo: [-1.45, -0.7, -1.6], hi: [1.45, 2.6, 1.5], h: 0.016, keep: 0.24, soft: 0.6, color: hairColor, tint: EVEN },
+  { name: "hair", f: hairSdf, lo: [-1.45, -0.7, -1.6], hi: [1.45, 2.6, 1.5], h: 0.016, keep: 0.16, soft: 0.6, color: hairColor, tint: EVEN },
   { name: "brows", f: browSdf, lo: [-1.0, 0.55, 0.4], hi: [1.0, 1.0, 1.3], h: 0.014, keep: 0.3 },
   { name: "glasses", f: glassesSdf, lo: [-1.25, -0.05, -0.4], hi: [1.25, 0.95, 1.3], h: 0.012, keep: 0.22 },
   { name: "rivets", f: rivetSdf, lo: [-1.12, 0.57, 0.9], hi: [1.12, 0.67, 1.1], h: 0.007, keep: 0.5 },
@@ -353,13 +353,24 @@ const occlusion = (p, n, hair) => {
 };
 
 await MeshoptSimplifier.ready;
+await MeshoptEncoder.ready;
 const bin = [];
-let offset = 0;
+let offset = 0; // in the file
+let rawOffset = 0; // once decoded in the browser
 const views = [], accessors = [], meshes = [], nodes = [];
 function push(arr, count, componentType, type, extra = {}, target = 34962, byteStride) {
-  const buf = Buffer.from(arr.buffer, arr.byteOffset, arr.byteLength);
+  const raw = new Uint8Array(arr.buffer, arr.byteOffset, arr.byteLength);
+  const size = byteStride ?? arr.BYTES_PER_ELEMENT;
+  // Vertex format 0 is the one every decoder reads
+  const buf = Buffer.from(byteStride
+    ? MeshoptEncoder.encodeVertexBufferLevel(raw, count, size, 3, 0)
+    : MeshoptEncoder.encodeIndexBuffer(raw, count, size));
   const pad = (4 - (buf.length % 4)) % 4;
-  views.push({ buffer: 0, byteOffset: offset, byteLength: buf.length, target, ...(byteStride && { byteStride }) });
+  views.push({
+    buffer: 1, byteOffset: rawOffset, byteLength: raw.length, target, ...(byteStride && { byteStride }),
+    extensions: { EXT_meshopt_compression: { buffer: 0, byteOffset: offset, byteLength: buf.length, byteStride: size, count, mode: byteStride ? "ATTRIBUTES" : "TRIANGLES" } },
+  });
+  rawOffset += raw.length + ((4 - (raw.length % 4)) % 4);
   bin.push(buf, Buffer.alloc(pad));
   offset += buf.length + pad;
   accessors.push({ bufferView: views.length - 1, componentType, count, type, ...extra });
@@ -376,7 +387,7 @@ for (const part of parts) {
   }
   const target = floor((raw.I.length * part.keep) / 3) * 3;
   const [idx, err] = MeshoptSimplifier.simplify(raw.I, raw.P, 3, target, 0.002);
-  const [remap, count] = MeshoptSimplifier.compactMesh(idx);
+  const [remap, count] = MeshoptEncoder.reorderMesh(idx, true, true);
   const P = new Float32Array(count * 3);
   for (let v = 0; v < remap.length; v++) if (remap[v] !== 0xffffffff) P.set(raw.P.subarray(v * 3, v * 3 + 3), remap[v] * 3);
 
@@ -417,9 +428,9 @@ for (const part of parts) {
 
 const json = Buffer.from(JSON.stringify({
   asset: { version: "2.0", generator: "scripts/build-avatar.mjs" },
-  extensionsUsed: ["KHR_mesh_quantization"], extensionsRequired: ["KHR_mesh_quantization"],
+  extensionsUsed: ["KHR_mesh_quantization", "EXT_meshopt_compression"], extensionsRequired: ["KHR_mesh_quantization", "EXT_meshopt_compression"],
   scene: 0, scenes: [{ nodes: nodes.map((_, i) => i) }], nodes, meshes, accessors, bufferViews: views,
-  buffers: [{ byteLength: offset }],
+  buffers: [{ byteLength: offset }, { byteLength: rawOffset, extensions: { EXT_meshopt_compression: { fallback: true } } }],
 }));
 const jpad = Buffer.alloc((4 - (json.length % 4)) % 4, 0x20);
 const u32 = (...v) => Buffer.from(new Uint32Array(v).buffer);

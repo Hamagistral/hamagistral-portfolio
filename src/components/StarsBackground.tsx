@@ -26,16 +26,13 @@ export function StarsBackground() {
 
     let stars: Star[] = [];
     let raf = 0;
-    let dpr = Math.min(window.devicePixelRatio || 1, 2);
+    let last = 0;
 
     const resize = () => {
       const { innerWidth: w, innerHeight: h } = window;
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
-      canvas.width = w * dpr;
-      canvas.height = h * dpr;
-      canvas.style.width = `${w}px`;
-      canvas.style.height = `${h}px`;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      canvas.width = w;
+      canvas.height = h;
+      last = 0;
 
       const count = Math.round((w * h) / 9000);
       stars = Array.from({ length: count }, () => ({
@@ -49,8 +46,11 @@ export function StarsBackground() {
     };
 
     const draw = (time: number) => {
-      const w = canvas.width / dpr;
-      const h = canvas.height / dpr;
+      raf = requestAnimationFrame(draw);
+      // The twinkle is slow: 15 pictures a second are plenty
+      if (time - last < 66) return;
+      last = time;
+      const { width: w, height: h } = canvas;
       ctx.clearRect(0, 0, w, h);
       for (const s of stars) {
         const twinkle = Math.sin(time * 0.001 * s.twinkleSpeed + s.phase) * 0.35 + 0.65;
@@ -61,7 +61,6 @@ export function StarsBackground() {
         ctx.fill();
       }
       ctx.globalAlpha = 1;
-      raf = requestAnimationFrame(draw);
     };
 
     resize();

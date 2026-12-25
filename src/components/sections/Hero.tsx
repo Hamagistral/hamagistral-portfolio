@@ -18,7 +18,7 @@ const item: Variants = {
 
 export function Hero() {
   return (
-    <section id="home" className="relative min-h-screen flex items-center pt-16">
+    <section id="home" className="relative min-h-screen flex items-center pt-28 pb-20 md:pt-16 md:pb-0">
       <div className="max-w-6xl mx-auto px-6 w-full grid grid-cols-1 *:min-w-0 md:grid-cols-2 gap-10 items-center">
         <motion.div variants={container} initial="hidden" animate="show">
           <motion.p variants={item} className="hud-label mb-6">
@@ -35,8 +35,8 @@ export function Hero() {
             </span>
           </motion.h1>
           <motion.p variants={item} className="mt-6 text-lg text-muted max-w-xl leading-relaxed">
-            I turn raw data into pipelines, models,
-            <br />
+            I turn raw data into pipelines, models,{" "}
+            <br className="max-[360px]:hidden" />
             and products people use.
           </motion.p>
 
@@ -58,7 +58,7 @@ export function Hero() {
           transition={{ duration: 0.8, delay: 0.25, ease: [0.21, 0.47, 0.32, 0.98] }}
           className="relative"
         >
-          <KeyboardHero className="h-[380px] sm:h-[460px] md:h-[540px] w-full" />
+          <KeyboardHero className="h-[300px] sm:h-[420px] md:h-[540px] w-full" />
         </motion.div>
       </div>
 

@@ -5,7 +5,7 @@ import dynamic from "next/dynamic";
 import Image from "next/image";
 import { useReducedMotion } from "framer-motion";
 
-const AvatarScene = dynamic(() => import("./three/AvatarScene"), { ssr: false });
+const AvatarScene = dynamic(() => import("./three/scenes").then((m) => m.AvatarScene), { ssr: false });
 
 // Shown only if WebGL or the model is unavailable.
 function StaticPortrait() {
@@ -34,20 +34,26 @@ export function AvatarPortrait() {
   const wrapper = useRef<HTMLDivElement>(null);
   const [mounted, setMounted] = useState(false);
   const [inView, setInView] = useState(false);
+  const [ready, setReady] = useState(false);
   const still = useReducedMotion() ?? false;
 
-  // Load the scene just before it scrolls in, and pause it once it leaves.
+  // Prepare the scene well before it scrolls in, and draw it only on screen.
   useEffect(() => {
     if (!wrapper.current) return;
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        setInView(entry.isIntersecting);
-        if (entry.isIntersecting) setMounted(true);
-      },
-      { rootMargin: "300px" }
-    );
-    observer.observe(wrapper.current);
-    return () => observer.disconnect();
+    const nearby = new IntersectionObserver(([entry]) => entry.isIntersecting && setMounted(true), { rootMargin: "500px" });
+    const visible = new IntersectionObserver(([entry]) => {
+      setInView(entry.isIntersecting);
+      if (entry.isIntersecting) setMounted(true);
+    });
+    // Let the hero finish first
+    const el = wrapper.current;
+    const wait = setTimeout(() => nearby.observe(el), 2500);
+    visible.observe(wrapper.current);
+    return () => {
+      clearTimeout(wait);
+      nearby.disconnect();
+      visible.disconnect();
+    };
   }, []);
 
   return (
@@ -59,7 +65,7 @@ export function AvatarPortrait() {
     >
       {mounted && (
         <SceneBoundary>
-          <AvatarScene active={inView} still={still} />
+          <AvatarScene active={inView || !ready} still={still} onReady={() => setReady(true)} />
         </SceneBoundary>
       )}
     </div>

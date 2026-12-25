@@ -6,22 +6,59 @@ import { useGLTF } from "@react-three/drei";
 import * as THREE from "three";
 
 // Built by scripts/build-avatar.mjs
-const MODEL = "/models/avatar.glb?v=23";
+const MODEL = "/models/avatar.glb?v=24";
 const NECK_PIVOT: [number, number, number] = [0, -1.4, -0.12];
 const LENS = { x: 0.56, y: 0.44, r: 0.385, z: 1.1 };
 const EYE = { x: 0.49, y: 0.44, z: 0.805 };
+
+/** Height range over which the neck goes from fixed in the collar to moving with the head. */
+const NECK_BEND = [-1.8, -1.12];
+
+/** The head mesh on two bones, so the base of the neck stays inside the T-shirt. */
+function bendableHead(source: THREE.Mesh) {
+  const geometry = source.geometry.clone();
+  const position = geometry.attributes.position;
+  const index = new Uint8Array(position.count * 4);
+  const weight = new Float32Array(position.count * 4);
+  for (let i = 0; i < position.count; i++) {
+    const w = THREE.MathUtils.smoothstep(position.getY(i) * source.scale.y + source.position.y, NECK_BEND[0], NECK_BEND[1]);
+    index[i * 4 + 1] = 1;
+    weight[i * 4] = 1 - w;
+    weight[i * 4 + 1] = w;
+  }
+  geometry.setAttribute("skinIndex", new THREE.BufferAttribute(index, 4));
+  geometry.setAttribute("skinWeight", new THREE.BufferAttribute(weight, 4));
+
+  const material = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.55, sheen: 0.2, sheenRoughness: 0.5, sheenColor: "#ffb08a" });
+  const mesh = new THREE.SkinnedMesh(geometry, material);
+  mesh.position.copy(source.position);
+  mesh.scale.copy(source.scale);
+  mesh.castShadow = mesh.receiveShadow = true;
+  mesh.frustumCulled = false;
+  const root = new THREE.Group();
+  const base = new THREE.Bone();
+  const neck = new THREE.Bone();
+  neck.position.set(...NECK_PIVOT);
+  base.add(neck);
+  root.add(base, mesh);
+  root.updateMatrixWorld(true);
+  mesh.bind(new THREE.Skeleton([base, neck]));
+  return { root, neck };
+}
 
 type Props = {
   still: boolean;
 };
 
 export function Avatar({ still }: Props) {
-  const { nodes } = useGLTF(MODEL, false, false);
+  const { nodes } = useGLTF(MODEL, false, true);
   const gl = useThree((s) => s.gl);
   const body = useRef<THREE.Group>(null);
   const head = useRef<THREE.Group>(null);
   const eyes = useRef<THREE.Group>(null);
   const look = useRef({ x: 0, y: 0 });
+  const skin = useMemo(() => bendableHead(nodes.head as THREE.Mesh), [nodes]);
+  const neck = useRef<THREE.Object3D>(null);
 
   // Follow the cursor across the whole page, not just over the canvas.
   useEffect(() => {
@@ -47,6 +84,8 @@ export function Avatar({ still }: Props) {
     head.current.rotation.x = damp(head.current.rotation.x, y * 0.2 + Math.sin(t * 0.7) * 0.012, 5, delta);
     head.current.rotation.z = damp(head.current.rotation.z, -x * 0.04, 5, delta);
 
+    neck.current?.rotation.copy(head.current.rotation);
+
     eyes.current.position.x = damp(eyes.current.position.x, x * 0.05, 10, delta);
     eyes.current.position.y = damp(eyes.current.position.y, -y * 0.03, 10, delta);
     // A quick blink every ~4s
@@ -68,11 +107,10 @@ export function Avatar({ still }: Props) {
         <meshStandardMaterial vertexColors color="#363836" roughness={0.85} />
       </mesh>
 
+      <primitive object={skin.root} />
+      <primitive object={skin.neck} ref={neck} attach={() => () => {}} />
       <group ref={head} position={NECK_PIVOT}>
         <group position={[-NECK_PIVOT[0], -NECK_PIVOT[1], -NECK_PIVOT[2]]}>
-          <mesh {...part("head")} castShadow receiveShadow>
-            <Skin />
-          </mesh>
           <mesh {...part("hair")} castShadow receiveShadow>
             <meshPhysicalMaterial vertexColors color="#625b59" roughness={0.68} clearcoat={0.1} clearcoatRoughness={0.5} />
           </mesh>
@@ -106,16 +144,4 @@ export function Avatar({ still }: Props) {
   );
 }
 
-function Skin() {
-  return (
-    <meshPhysicalMaterial
-      vertexColors
-      roughness={0.55}
-      sheen={0.2}
-      sheenRoughness={0.5}
-      sheenColor="#ffb08a"
-    />
-  );
-}
-
-useGLTF.preload(MODEL, false, false);
+useGLTF.preload(MODEL, false, true);
