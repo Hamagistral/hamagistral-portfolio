@@ -3,35 +3,15 @@
 import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
-import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { blocks, place, type Block, type Vec3 } from "./blocks";
+import { Cat } from "./Cat";
+import { arcadeBlocks, ArcadeLights, rackBlocks, RackLights } from "./Gadgets";
 import { usePalette, type Palette } from "./palette";
 import { gradient, naturePoster, radial, spacePoster, windowView } from "./textures";
+import { ballDroid, domeDroid, fighter, puzzleCube, retroComputer } from "./toys";
 
 const BACK = -5.9;
 const SIDE = 10.02;
-
-type Vec3 = [number, number, number];
-/** size, centre, colour, rotation */
-type Block = [Vec3, Vec3, string, Vec3?];
-
-/** Many coloured blocks as one mesh, so the furniture costs a single draw call. */
-function blocks(list: Block[]) {
-  const matrix = new THREE.Matrix4();
-  const color = new THREE.Color();
-  const parts = list.map(([size, at, hex, turn = [0, 0, 0]]) => {
-    const g = new RoundedBoxGeometry(...size, 2, Math.min(0.045, Math.min(...size) * 0.3));
-    matrix.makeRotationFromEuler(new THREE.Euler(...turn)).setPosition(...at);
-    g.applyMatrix4(matrix);
-    color.set(hex);
-    const n = g.attributes.position.count;
-    const colors = new Float32Array(n * 3);
-    for (let i = 0; i < n; i++) color.toArray(colors, i * 3);
-    g.setAttribute("color", new THREE.BufferAttribute(colors, 3));
-    return g;
-  });
-  return mergeGeometries(parts);
-}
 
 type RoomColors = Palette["room"];
 
@@ -67,7 +47,7 @@ function shelfBlocks(c: RoomColors): Block[] {
   ];
   for (const y of [0.1, 1.4, 2.7, 4.0, 5.3]) list.push([[w + 0.14, 0.13, 0.95], [x, y, z], c.wood]);
   // [shelf height, first x, number of books]
-  const rows = [[1.4, -1.65, 9], [2.7, -1.65, 7], [4.0, -0.35, 8]];
+  const rows = [[1.4, -1.65, 9], [2.7, -1.65, 4], [4.0, -1.02, 7]];
   rows.forEach(([y, start, count], r) => {
     let at = x + start;
     for (let i = 0; i < count; i++) {
@@ -84,14 +64,13 @@ function shelfBlocks(c: RoomColors): Block[] {
       at += width + 0.015;
     }
   });
-  // small things beside the books
-  list.push(
-    [[0.62, 0.5, 0.5], [x + 1.05, 3.02, z + 0.05], c.paper],
-    [[0.4, 0.22, 0.02], [x + 1.05, 3.02, z + 0.31], "#ff7a45"],
-    [[0.75, 0.16, 0.55], [x - 1.1, 4.15, z + 0.05], c.books[1]],
-    [[0.65, 0.14, 0.5], [x - 1.08, 4.3, z + 0.05], c.books[3]]
+  return list.concat(
+    place(fighter(), [x + 0.05, 2.77, z + 0.08], 0.5, 0.9),
+    place(domeDroid(), [x - 1.4, 4.07, z + 0.12], 0.25),
+    place(ballDroid(), [x + 1.1, 4.07, z + 0.12], -0.2, 1.25),
+    place(retroComputer(c.paper), [x + 1.1, 2.77, z + 0.08], -0.15),
+    place(puzzleCube(), [x + 1.15, 1.47, z + 0.1], 0.5)
   );
-  return list.concat(plantBlocks(c, x + 1.15, 5.37, z, 0.42), plantBlocks(c, x - 1.08, 4.37, z + 0.05, 0.28));
 }
 
 /** A blocky potted plant; s is the pot size. */
@@ -142,6 +121,8 @@ function roomBlocks(c: RoomColors): Block[] {
     ...plantBlocks(c, -9.3, 0, -5.1, 1.05),
     ...deskBlocks(c),
     ...shelfBlocks(c),
+    ...rackBlocks(c),
+    ...arcadeBlocks(c),
   ];
 }
 
@@ -363,6 +344,9 @@ export function Room() {
       </mesh>
 
       <Chair c={c} />
+      <Cat position={[-1.35, WINDOW.y - WINDOW.h / 2 + 0.02, BACK + 0.32]} ink={c.view.night ? "#f6e7cf" : "#5b4a42"} />
+      <RackLights />
+      <ArcadeLights />
       <Clock c={c} />
       <Posters c={c} />
     </group>

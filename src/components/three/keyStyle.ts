@@ -32,8 +32,8 @@ export function roundedSlab(width: number, depth: number, height: number, radius
     bevelEnabled: true,
     bevelSize: bevel,
     bevelThickness: bevel,
-    bevelSegments: 6,
-    curveSegments: 12,
+    bevelSegments: 4,
+    curveSegments: 8,
   });
   geometry.rotateX(-Math.PI / 2);
   geometry.center();

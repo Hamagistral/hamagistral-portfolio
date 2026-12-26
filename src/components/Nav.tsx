@@ -33,7 +33,7 @@ export function Nav() {
         initial={{ opacity: 0, y: -16 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5, ease: [0.21, 0.47, 0.32, 0.98] }}
-        className="max-w-4xl mx-auto flex items-center justify-between gap-6 px-5 py-2.5 rounded-md bg-surface/85 backdrop-blur-xl"
+        className="max-w-4xl mx-auto flex items-center justify-between gap-6 px-5 py-2.5 rounded-md bg-surface/95"
       >
         <a href="#" className="font-display font-bold tracking-tight text-lg shrink-0">
           hamza<span className="text-accent">.</span>
@@ -72,16 +72,16 @@ export function Nav() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -10, scale: 0.97 }}
             transition={{ duration: 0.2 }}
-            className="md:hidden max-w-4xl mx-auto mt-2 rounded-md bg-surface/95 backdrop-blur-xl px-6 py-5 flex flex-col gap-4 font-medium text-muted"
+            className="md:hidden max-w-4xl mx-auto mt-2 rounded-md bg-surface px-6 py-5 flex flex-col gap-4 font-medium text-muted"
           >
             {LINKS.map((l) => (
               <a key={l.href} href={l.href} onClick={(e) => { setOpen(false); openFolder(e, l.href); }} className="hover:text-foreground">
                 {l.label}
               </a>
             ))}
-            <a href={RESUME_URL} download className="text-accent flex items-center gap-1.5">
-              <Download size={14} strokeWidth={2.25} />
-              Resume
+            <a href={RESUME_URL} download onClick={() => setOpen(false)} className="hud-button hud-button-lg mt-1 self-start">
+              <span>Resume</span>
+              <Download aria-hidden="true" />
             </a>
           </motion.div>
         )}

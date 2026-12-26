@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { BUG_COLORS, BUGS, drawSprite, PILOT, PILOT_COLORS } from "./arcade/sprites";
 
 function canvasTexture(width: number, height: number, draw: (ctx: CanvasRenderingContext2D) => void) {
   const canvas = document.createElement("canvas");
@@ -235,4 +236,46 @@ export function naturePoster() {
       }
     }
   }).texture;
+}
+
+/** The "z" that floats up from the cat. White, to be tinted. */
+export function sleepLetter() {
+  return canvasTexture(64, 64, (ctx) => {
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(8, 8, 48, 10);
+    for (let i = 0; i < 4; i++) ctx.fillRect(40 - i * 9, 18 + i * 7, 14, 8);
+    ctx.fillRect(8, 46, 48, 10);
+  }).texture;
+}
+
+/** A shooter frozen mid-game. */
+export function arcadeScreen() {
+  return canvasTexture(184, 210, (ctx) => {
+    const px = (x: number, y: number, w: number, h: number, color: string) => {
+      ctx.fillStyle = color;
+      ctx.fillRect(x, y, w, h);
+    };
+    px(0, 0, 184, 210, "#0b1020");
+    for (let i = 0; i < 40; i++) px((i * 47) % 184, (i * 83) % 210, 2, 2, "#5b6a94");
+    px(12, 10, 44, 5, "#ff7a45");
+    px(136, 10, 36, 5, "#ff7a45");
+    BUG_COLORS.forEach((color, row) => {
+      for (let n = 0; n < 4; n++) drawSprite(ctx, BUGS[row][n % 2], 14 + n * 41, 28 + row * 32, 3, color);
+    });
+    px(98, 128, 4, 14, "#ffffff");
+    px(60, 146, 4, 10, "#e0452f");
+    drawSprite(ctx, PILOT, 82, 166, 3, PILOT_COLORS);
+  }).texture;
+}
+
+export function arcadeMarquee() {
+  return textTexture(480, 140, (ctx, font) => {
+    ctx.fillStyle = "#ffb27a";
+    ctx.fillRect(0, 0, 480, 140);
+    ctx.fillStyle = "#2a1008";
+    ctx.font = `700 78px ${font}`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("BUG INVADERS", 240, 74, 440);
+  });
 }

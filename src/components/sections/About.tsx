@@ -14,8 +14,8 @@ export function About() {
               <div className="hud-card h-full p-6 sm:p-8">
                 <h3 className="hud-label mb-6">What I do</h3>
                 <p className="font-display text-2xl leading-snug">
-                  I&apos;m a Data &amp; AI Engineer building LLM-based systems, RAG pipelines, and end-to-end ML and
-                  data pipelines.
+                  I&apos;m a Data &amp; AI Engineer. I build data pipelines, train ML models, and
+                  ship AI systems.
                 </p>
                 <p className="mt-5 text-muted leading-relaxed">
                   GCP Professional Cloud Architect &amp; Data Engineer certified.

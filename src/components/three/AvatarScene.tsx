@@ -3,32 +3,37 @@
 import { Suspense } from "react";
 import { Canvas } from "@react-three/fiber";
 import { Environment, Lightformer } from "@react-three/drei";
+import { Adaptive, Warm } from "./Adaptive";
 import { Avatar } from "./Avatar";
+
+const MAX_DPR = 1.75;
 
 type Props = {
   /** Pause rendering while scrolled out of view. */
   active: boolean;
   /** Reduced motion: no tracking, breathing or blinking. */
   still: boolean;
+  onReady: () => void;
 };
 
-export default function AvatarScene({ active, still }: Props) {
+export default function AvatarScene({ active, still, onReady }: Props) {
   return (
     <Canvas
       camera={{ position: [0, 0, 18.4], fov: 20 }}
       onCreated={({ camera }) => camera.lookAt(0, 0, 0)}
-      dpr={[1, 2]}
+      dpr={[1, MAX_DPR]}
       frameloop={active ? "always" : "never"}
       gl={{ antialias: true, alpha: true }}
-      shadows
+      shadows="percentage"
     >
+      <Adaptive maxDpr={MAX_DPR} />
       <ambientLight intensity={0.25} />
       <directionalLight
         position={[2.2, 5.5, 7]}
         intensity={1.8}
         color="#ffeada"
         castShadow
-        shadow-mapSize={[2048, 2048]}
+        shadow-mapSize={[1024, 1024]}
         shadow-bias={-0.0004}
         shadow-normalBias={0.03}
         shadow-radius={3}
@@ -40,9 +45,9 @@ export default function AvatarScene({ active, still }: Props) {
         position={[-6, 2.5, -6]}
         intensity={1.8}
         castShadow
-        shadow-mapSize={[1024, 1024]}
+        shadow-mapSize={[512, 512]}
         shadow-bias={-0.0004}
-        shadow-normalBias={0.04}
+        shadow-normalBias={0.05}
         shadow-radius={4}
       >
         <orthographicCamera attach="shadow-camera" args={[-3.4, 3.4, 3.2, -4, 1, 18]} />
@@ -51,9 +56,9 @@ export default function AvatarScene({ active, still }: Props) {
         position={[6, 2.5, -6]}
         intensity={1.8}
         castShadow
-        shadow-mapSize={[1024, 1024]}
+        shadow-mapSize={[512, 512]}
         shadow-bias={-0.0004}
-        shadow-normalBias={0.04}
+        shadow-normalBias={0.05}
         shadow-radius={4}
       >
         <orthographicCamera attach="shadow-camera" args={[-3.4, 3.4, 3.2, -4, 1, 18]} />
@@ -72,6 +77,7 @@ export default function AvatarScene({ active, still }: Props) {
         <group position={[0, 0.42, 0]}>
           <Avatar still={still} />
         </group>
+        <Warm onReady={onReady} />
       </Suspense>
     </Canvas>
   );

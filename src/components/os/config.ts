@@ -1,5 +1,5 @@
 export type FolderId = "skills" | "experience" | "projects" | "blog";
-export type SpotId = FolderId | "bin";
+export type SpotId = FolderId | "bin" | "arcade";
 
 export type FolderDef = {
   id: FolderId;
@@ -14,7 +14,9 @@ export type FolderDef = {
 };
 
 export const FOLDER_Z = -2.6;
-export const BIN = { x: 7.1, z: 1.1 };
+/** Against the right wall: the arcade cabinet, and the bin tucked in beside it. */
+export const ARCADE = { x: 9.35, z: -0.55 };
+export const BIN = { x: 9.38, z: 0.6 };
 
 /** Fired by the nav to open a folder directly. */
 export const OPEN_FOLDER_EVENT = "open-folder";

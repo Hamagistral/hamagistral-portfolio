@@ -3,19 +3,32 @@
 import { Suspense } from "react";
 import { Canvas } from "@react-three/fiber";
 import { ContactShadows, Environment, Lightformer, OrbitControls } from "@react-three/drei";
+import { Adaptive } from "./Adaptive";
 import { Keyboard } from "./Keyboard";
 import { FitCamera } from "./FitCamera";
 
-export default function KeyboardScene() {
+const MAX_DPR = 1.75;
+
+type Props = {
+  /** Phone-sized: tighter framing and a lighter render. */
+  compact: boolean;
+  touch: boolean;
+  frameloop: "always" | "demand" | "never";
+};
+
+export default function KeyboardScene({ compact, touch, frameloop }: Props) {
   return (
     <Canvas
       camera={{ position: [0, 0.6, 11.5], fov: 30 }}
-      dpr={[1, 2]}
+      dpr={[1, MAX_DPR]}
+      frameloop={frameloop}
+      resize={{ offsetSize: true }} // ignore the entrance scale animation
       gl={{ antialias: true, alpha: true }}
-      shadows
+      shadows="percentage"
       style={{ background: "transparent", overflow: "visible" }}
     >
-      <FitCamera radius={4.3} />
+      {frameloop !== "demand" && <Adaptive maxDpr={MAX_DPR} />}
+      <FitCamera radius={compact ? 3.8 : 4.3} />
 
       {/* soft studio: fill + key + warm rim */}
       <ambientLight intensity={0.5} />
@@ -24,7 +37,7 @@ export default function KeyboardScene() {
         intensity={1.9}
         color="#fff1e4"
         castShadow
-        shadow-mapSize={[1024, 1024]}
+        shadow-mapSize={compact ? [512, 512] : [1024, 1024]}
       />
       <pointLight position={[-6, 3, -4]} intensity={12} color="#ff7a45" />
       <pointLight position={[6, -2, 4]} intensity={8} color="#ffd9c2" />
@@ -42,18 +55,20 @@ export default function KeyboardScene() {
           scale={16}
           blur={2.6}
           far={4.5}
+          frames={1}
+          resolution={compact ? 256 : 512}
         />
       </Suspense>
 
-      {/* Drag to rotate — no zoom/pan so it can't get lost off-frame. */}
-      <OrbitControls
+      {/* Drag to rotate with a mouse. On touch screens it would block page scrolling. */}
+      {!touch && <OrbitControls
         enableZoom={false}
         enablePan={false}
         target={[0, 0, 0]}
         rotateSpeed={0.5}
         enableDamping
         dampingFactor={0.08}
-      />
+      />}
     </Canvas>
   );
 }
